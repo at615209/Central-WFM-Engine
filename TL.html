@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>myWFM | Team Leader Dashboard</title>
+    <style>
+        :root {
+            --primary-purple: #bc13fe;
+            --bg-dark: #07070c;
+            --card-bg: #12121f;
+            --success: #00ff88;
+            --warning: #ffcc00;
+            --danger: #ff4d4d;
+            --text-muted: #a0a0c0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        .sidebar { display: flex; flex-direction: column; gap: 20px; }
+        .main-view { display: flex; flex-direction: column; gap: 20px; }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(188, 19, 254, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .card-header { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px; font-weight: bold; }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 5px;
+        }
+
+        .metric-box { text-align: center; padding: 15px; background: rgba(188, 19, 254, 0.05); border-radius: 10px; border: 1px solid rgba(188, 19, 254, 0.1); }
+        .metric-num { font-size: 1.8rem; font-weight: bold; display: block; color: var(--primary-purple); }
+
+        /* Task Cards */
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary-purple);
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .task-actions { margin-top: 10px; display: flex; gap: 8px; }
+        .btn-small { padding: 6px 12px; border-radius: 4px; border: none; font-size: 0.75rem; cursor: pointer; font-weight: bold; }
+        .btn-approve { background: var(--success); color: #000; }
+        .btn-reject { background: var(--danger); color: #fff; }
+        .btn-notify { background: #333; color: #fff; width: 100%; }
+
+        /* Team Roster / Shrinkage */
+        .roster-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85rem; }
+        .roster-table th, .roster-table td { padding: 12px; border-bottom: 1px solid #2a2a40; text-align: left; }
+        .risk-zone { color: var(--danger); font-weight: bold; }
+
+        .tag { padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; text-transform: uppercase; }
+        .tag-leave { background: rgba(255, 77, 77, 0.2); color: var(--danger); }
+
+        /* Cancel Leave UI */
+        .cancel-btn { background: none; border: 1px solid var(--danger); color: var(--danger); padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        .cancel-btn:hover { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="card">
+        <div class="card-header">Live Team Performance</div>
+        <div style="height: 100px; display: flex; align-items: flex-end; gap: 10px; padding-bottom: 10px;">
+            <div style="flex:1; background: var(--primary-purple); height: 80%; border-radius: 3px 3px 0 0;"></div>
+            <div style="flex:1; background: var(--primary-purple); height: 60%; border-radius: 3px 3px 0 0; opacity: 0.7;"></div>
+            <div style="flex:1; background: var(--primary-purple); height: 95%; border-radius: 3px 3px 0 0;"></div>
+            <div style="flex:1; background: var(--primary-purple); height: 40%; border-radius: 3px 3px 0 0; opacity: 0.5;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted);">
+            <span>09:00</span><span>11:00</span><span>13:00</span><span>15:00</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Shrinkage % (Live)</div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Daily</span><span style="color:var(--warning)">12.5%</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Weekly</span><span style="color:var(--success)">8.2%</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>Monthly</span><span style="color:var(--primary-purple)">10.1%</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Shift Preferences (Notify Only)</div>
+        <div id="shift-notifications">
+            <div class="task-item">
+                <small>User-104 updated Mon/Tue shift preference.</small>
+                <div class="task-actions"><button class="btn-small btn-notify" onclick="this.parentElement.parentElement.remove()">Mark as Read</button></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="main-view">
+    <div class="card metrics-grid">
+        <div class="metric-box"><span class="metric-num">15</span><small>Headcount</small></div>
+        <div class="metric-box"><span class="metric-num">12</span><small>Min Required</small></div>
+        <div class="metric-box"><span class="metric-num" id="live-avail">13</span><small>Live Available</small></div>
+        <div class="metric-box"><span class="metric-num" style="color:var(--success)">+1</span><small>Coverage Gap</small></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Pending Leave Requests</div>
+        <div id="leave-tasks">
+            <div class="task-item" id="task-1">
+                <div style="display:flex; justify-content:space-between">
+                    <strong>Atanu S.</strong>
+                    <span class="tag tag-leave">Sick Leave</span>
+                </div>
+                <div style="margin-top:5px; font-size:0.85rem; color:var(--text-muted)">Dates: 12-Oct to 14-Oct (3 Days)</div>
+                <div class="task-actions">
+                    <button class="btn-small btn-approve" onclick="resolveTask('task-1', 'Approved')">Approve</button>
+                    <button class="btn-small btn-reject" onclick="resolveTask('task-1', 'Rejected')">Reject</button>
+                    <select style="background:#000; color:#fff; border:1px solid #444; font-size:0.7rem; border-radius:4px;">
+                        <option>Alternative Date...</option>
+                        <option>Move to next week</option>
+                        <option>Suggest Half-day</option>
+                    </select>
+                    <button class="btn-small" style="background:var(--primary-purple)" onclick="resolveTask('task-1', 'Escalated')">Escalate</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Team Roster & Risk Zone</div>
+        <table class="roster-table">
+            <thead>
+                <tr>
+                    <th>Agent Name</th>
+                    <th>Status</th>
+                    <th>Current Shift</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Rahul M.</td>
+                    <td><span class="tag tag-leave">On Leave</span></td>
+                    <td>-</td>
+                    <td><button class="cancel-btn" onclick="requestCancellation('Rahul M.')">Cancel Leave</button></td>
+                </tr>
+                <tr>
+                    <td>Priya K.</td>
+                    <td style="color:var(--success)">Available</td>
+                    <td>Morning (08:00)</td>
+                    <td><button class="cancel-btn" style="border-color:#555; color:#555">No Active Leave</button></td>
+                </tr>
+                <tr>
+                    <td>Suresh V.</td>
+                    <td class="risk-zone">Risk: Low Coverage</td>
+                    <td>Mid (13:00)</td>
+                    <td><button class="cancel-btn" style="border-color:#555; color:#555">No Active Leave</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Simulate real-time headcount updates
+    setInterval(() => {
+        const avail = document.getElementById('live-avail');
+        let current = parseInt(avail.innerText);
+        const change = Math.random() > 0.6 ? 1 : -1;
+        avail.innerText = Math.max(8, current + change);
+    }, 5000);
+
+    function resolveTask(id, action) {
+        const task = document.getElementById(id);
+        task.style.opacity = '0.3';
+        task.style.pointerEvents = 'none';
+        
+        // Premium notification simulation
+        const msg = document.createElement('div');
+        msg.style.cssText = "position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--primary-purple); padding:10px 20px; border-radius:5px; font-weight:bold; box-shadow:0 0 20px var(--primary-purple);";
+        msg.innerText = `Request ${action}!`;
+        task.parentElement.appendChild(msg);
+
+        setTimeout(() => {
+            task.remove();
+            msg.remove();
+        }, 1200);
+    }
+
+    function requestCancellation(name) {
+        const reason = prompt(`Enter reason for cancelling ${name}'s leave:`, "Business Requirement / Low Coverage");
+        if(reason) {
+            alert(`Cancellation request sent to ${name} UI for confirmation.`);
+        }
+    }
+</script>
+</body>
+</html>
